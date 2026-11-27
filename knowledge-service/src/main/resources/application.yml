@@ -1,0 +1,29 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: knowledge-service
+  datasource:
+    url: jdbc:postgresql://localhost:5436/order_support?currentSchema=knowledge_schema,public
+    username: app_user
+    password: app_password
+  ai:
+    ollama:
+      base-url: http://localhost:11434
+      embedding:
+        options:
+          model: nomic-embed-text
+    vectorstore:
+      pgvector:
+        index-type: HNSW
+        distance-type: COSINE_DISTANCE
+        dimensions: 768
+        initialize-schema: true
+        schema-name: knowledge_schema
+        table-name: policy_embeddings
+    mcp:
+      server:
+        name: knowledge-mcp-server
+        version: 1.0.0
+        protocol: STREAMABLE

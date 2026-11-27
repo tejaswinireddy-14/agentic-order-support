@@ -1,0 +1,22 @@
+server:
+  port: 8083
+
+spring:
+  application:
+    name: refund-service
+  datasource:
+    url: jdbc:postgresql://localhost:5436/order_support?currentSchema=refund_schema,public
+    username: app_user
+    password: app_password
+  jpa:
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        default_schema: refund_schema
+  ai:
+    mcp:
+      server:
+        name: refund-mcp-server
+        version: 1.0.0
+        protocol: STREAMABLE

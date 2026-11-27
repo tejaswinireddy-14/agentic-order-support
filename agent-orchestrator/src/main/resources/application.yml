@@ -1,0 +1,37 @@
+server:
+  port: 8084
+
+spring:
+  application:
+    name: agent-orchestrator
+  datasource:
+    url: jdbc:postgresql://localhost:5436/order_support?currentSchema=orchestrator_schema,public
+    username: app_user
+    password: app_password
+  jpa:
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        default_schema: orchestrator_schema
+  ai:
+    ollama:
+      base-url: http://localhost:11434
+      chat:
+        options:
+          model: qwen2.5:3b
+          temperature: 0.1
+          keep-alive: 15m
+    mcp:
+      client:
+        name: order-support-orchestrator
+        version: 1.0.0
+        type: SYNC
+        streamable-http:
+          connections:
+            knowledge:
+              url: http://localhost:8081
+            orders:
+              url: http://localhost:8082
+            refunds:
+              url: http://localhost:8083

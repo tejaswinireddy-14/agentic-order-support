@@ -1,0 +1,22 @@
+server:
+  port: 8082
+
+spring:
+  application:
+    name: order-service
+  datasource:
+    url: jdbc:postgresql://localhost:5436/order_support?currentSchema=order_schema,public
+    username: app_user
+    password: app_password
+  jpa:
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        default_schema: order_schema
+  ai:
+    mcp:
+      server:
+        name: order-mcp-server
+        version: 1.0.0
+        protocol: STREAMABLE

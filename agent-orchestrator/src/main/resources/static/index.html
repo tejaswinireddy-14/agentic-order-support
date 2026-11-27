@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Agentic Order Support & Staff Console</title>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --panel: #1e293b;
+            --border: #334155;
+            --text: #f1f5f9;
+            --muted: #94a3b8;
+            --accent: #3b82f6;
+            --accent-hover: #2563eb;
+            --green: #10b981;
+            --red: #ef4444;
+            --amber: #f59e0b;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        header {
+            padding: 14px 24px;
+            background: var(--panel);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        header h1 { font-size: 1.1rem; font-weight: 600; }
+        header span { font-size: 0.82rem; color: var(--muted); }
+        .workspace {
+            display: grid;
+            grid-template-columns: 1.3fr 1fr;
+            gap: 16px;
+            padding: 16px;
+            flex: 1;
+            overflow: hidden;
+        }
+        .panel {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .panel-header {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .panel-header h2 { font-size: 0.95rem; font-weight: 600; }
+        .controls { display: flex; gap: 8px; align-items: center; }
+        input, select, button {
+            background: var(--bg);
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 6px 10px;
+            font-size: 0.85rem;
+        }
+        input:focus, select:focus { outline: 1px solid var(--accent); }
+        button {
+            cursor: pointer;
+            background: var(--accent);
+            border-color: var(--accent);
+            font-weight: 500;
+            transition: background 0.15s;
+        }
+        button:hover { background: var(--accent-hover); }
+        button:disabled { opacity: 0.5; cursor: not-allowed; }
+        button.secondary { background: transparent; border-color: var(--border); }
+        button.secondary:hover { background: #334155; }
+        button.approve { background: var(--green); border-color: var(--green); color: #052e16; font-weight: 600; }
+        button.reject { background: var(--red); border-color: var(--red); }
+
+        /* Chat Area */
+        .quick-prompts {
+            padding: 8px 16px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            background: rgba(15, 23, 42, 0.4);
+        }
+        .quick-prompts button {
+            font-size: 0.75rem;
+            padding: 4px 8px;
+            background: #0f172a;
+            border-color: var(--border);
+            color: var(--muted);
+        }
+        .quick-prompts button:hover { color: var(--text); border-color: var(--accent); }
+        .chat-log {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .msg {
+            max-width: 85%;
+            padding: 10px 14px;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            line-height: 1.45;
+            white-space: pre-wrap;
+        }
+        .msg.user {
+            align-self: flex-end;
+            background: var(--accent);
+            color: #fff;
+        }
+        .msg.assistant {
+            align-self: flex-start;
+            background: var(--bg);
+            border: 1px solid var(--border);
+        }
+        .badges {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 6px;
+            flex-wrap: wrap;
+        }
+        .badge {
+            font-size: 0.7rem;
+            padding: 2px 7px;
+            border-radius: 999px;
+            font-weight: 600;
+            letter-spacing: 0.02em;
+        }
+        .badge.intent { background: #1d4ed8; color: #dbeafe; }
+        .badge.outcome { background: #334155; color: #e2e8f0; }
+        .badge.warn { background: #78350f; color: #fef3c7; }
+        .badge.ok { background: #064e3b; color: #d1fae5; }
+        .badge.err { background: #7f1d1d; color: #fee2e2; }
+        .chat-input {
+            padding: 12px 16px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            gap: 8px;
+        }
+        .chat-input input { flex: 1; padding: 9px 12px; }
+
+        /* Staff Queue */
+        .queue-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .refund-card {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .refund-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+        .refund-meta { font-size: 0.8rem; color: var(--muted); line-height: 1.4; }
+        .refund-actions { display: flex; gap: 8px; margin-top: 4px; }
+        .refund-actions input { flex: 1; font-size: 0.8rem; }
+        .empty-state {
+            text-align: center;
+            color: var(--muted);
+            font-size: 0.88rem;
+            margin-top: 40px;
+        }
+        @media (max-width: 900px) {
+            .workspace { grid-template-columns: 1fr; height: auto; }
+        }
+    </style>
+</head>
+<body>
+<header>
+    <h1>Agentic Order Support & Staff Console</h1>
+    <span>Spring AI + MCP + Ollama (qwen2.5:3b)</span>
+</header>
+
+<div class="workspace">
+    <!-- Left Panel: Customer Chat -->
+    <section class="panel">
+        <div class="panel-header">
+            <h2>Customer Support Chat</h2>
+            <div class="controls">
+                <select id="customerId" title="Customer ID">
+                    <option value="CUST-01">CUST-01</option>
+                    <option value="CUST-02">CUST-02</option>
+                </select>
+                <input id="sessionId" value="sess-ui-01" style="width: 115px;" title="Session ID" />
+                <button class="secondary" onclick="newSession()">New Session</button>
+            </div>
+        </div>
+
+        <div class="quick-prompts">
+            <button onclick="usePrompt('My headphones in ORD-1001 are broken, please refund them.')">1. Refund ORD-1001 (No Photos)</button>
+            <button onclick="usePrompt('I have attached the photos now, please go ahead.')">2. Attach Photos (Turn 2)</button>
+            <button onclick="usePrompt('The mug in order ORD-1002 is chipped, please refund it.')">3. Expired Window (ORD-1002)</button>
+            <button onclick="usePrompt('Check the delivery status of order ORD-2001.')">4. Ownership Check (ORD-2001)</button>
+        </div>
+
+        <div id="chatLog" class="chat-log">
+            <div class="msg assistant">Hello! Ask about your orders, return policies, or request a refund.</div>
+        </div>
+
+        <form class="chat-input" onsubmit="sendMessage(event)">
+            <input id="messageInput" placeholder="Type a customer message (e.g., Check order ORD-1001)..." autocomplete="off" required />
+            <button id="sendBtn" type="submit">Send</button>
+        </form>
+    </section>
+
+    <!-- Right Panel: Human-in-the-Loop Staff Queue -->
+    <section class="panel">
+        <div class="panel-header">
+            <h2>Staff Approval Queue (:8083)</h2>
+            <div class="controls">
+                <input id="staffId" value="STAFF-07" style="width: 95px;" title="Staff ID" />
+                <button class="secondary" onclick="loadPendingRefunds()">Refresh</button>
+            </div>
+        </div>
+
+        <div id="queueList" class="queue-list">
+            <div class="empty-state">Loading pending refunds...</div>
+        </div>
+    </section>
+</div>
+
+<script>
+    const REFUND_API = 'http://localhost:8083/api/refunds';
+
+    function newSession() {
+        const rand = Math.floor(100 + Math.random() * 900);
+        document.getElementById('sessionId').value = `sess-ui-${rand}`;
+        document.getElementById('chatLog').innerHTML =
+            '<div class="msg assistant">Started a new session. How can I help you today?</div>';
+    }
+
+    function usePrompt(text) {
+        const input = document.getElementById('messageInput');
+        input.value = text;
+        input.focus();
+    }
+
+    function outcomeBadgeClass(outcome) {
+        if (!outcome) return 'outcome';
+        if (outcome.includes('CREATED') || outcome.includes('LOOKUP') || outcome.includes('IDEMPOTENCY')) return 'ok';
+        if (outcome.includes('AWAITING') || outcome.includes('MISSING')) return 'warn';
+        if (outcome.includes('DENIED') || outcome.includes('INELIGIBLE')) return 'err';
+        return 'outcome';
+    }
+
+    function appendMessage(role, text, meta = null) {
+        const log = document.getElementById('chatLog');
+        const div = document.createElement('div');
+        div.className = `msg ${role}`;
+
+        if (meta) {
+            const badges = document.createElement('div');
+            badges.className = 'badges';
+            badges.innerHTML = `
+          <span class="badge intent">${meta.intent}</span>
+          <span class="badge ${outcomeBadgeClass(meta.outcome)}">${meta.outcome}</span>
+        `;
+            div.appendChild(badges);
+        }
+
+        const body = document.createElement('div');
+        body.textContent = text;
+        div.appendChild(body);
+        log.appendChild(div);
+        log.scrollTop = log.scrollHeight;
+        return div;
+    }
+
+    async function sendMessage(e) {
+        e.preventDefault();
+        const input = document.getElementById('messageInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const message = input.value.trim();
+        if (!message) return;
+
+        const sessionId = document.getElementById('sessionId').value.trim() || 'sess-ui-01';
+        const customerId = document.getElementById('customerId').value;
+
+        appendMessage('user', message);
+        input.value = '';
+        sendBtn.disabled = true;
+
+        const thinkingEl = appendMessage('assistant', 'Thinking...');
+
+        try {
+            const res = await fetch('/api/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ sessionId, customerId, message })
+            });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const data = await res.json();
+
+            thinkingEl.remove();
+            appendMessage('assistant', data.reply, {
+                intent: data.routedIntent?.intent || 'UNKNOWN',
+                outcome: data.guardrailOutcome || 'COMPLETED'
+            });
+
+            // Refresh staff queue in case a new refund was created
+            loadPendingRefunds();
+        } catch (err) {
+            thinkingEl.remove();
+            appendMessage('assistant', `Error: ${err.message}`);
+        } finally {
+            sendBtn.disabled = false;
+            input.focus();
+        }
+    }
+
+    async function loadPendingRefunds() {
+        const container = document.getElementById('queueList');
+        try {
+            const res = await fetch(`${REFUND_API}/pending`);
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const items = await res.json();
+
+            if (!items.length) {
+                container.innerHTML = '<div class="empty-state">No refunds awaiting staff approval.</div>';
+                return;
+            }
+
+            container.innerHTML = items.map(r => `
+          <div class="refund-card" id="card-${r.refundId}">
+            <div class="refund-top">
+              <span>${r.refundId} &bull; ${r.orderId}</span>
+              <span style="color: var(--amber);">$${Number(r.amount).toFixed(2)}</span>
+            </div>
+            <div class="refund-meta">
+              <strong>Customer:</strong> ${r.customerId} | <strong>Evidence:</strong> ${r.evidenceProvided ? 'Yes' : 'No'}<br/>
+              <strong>Reason:</strong> ${escapeHtml(r.reason)}
+            </div>
+            <div class="refund-actions">
+              <input id="notes-${r.refundId}" placeholder="Reviewer notes..." value="Verified damage evidence." />
+              <button class="approve" onclick="decideRefund('${r.refundId}', 'approve')">Approve</button>
+              <button class="reject" onclick="decideRefund('${r.refundId}', 'reject')">Reject</button>
+            </div>
+          </div>
+        `).join('');
+        } catch (err) {
+            container.innerHTML = `<div class="empty-state">Could not reach refund-service (:8083): ${err.message}</div>`;
+        }
+    }
+
+    async function decideRefund(refundId, action) {
+        const staffId = document.getElementById('staffId').value.trim() || 'STAFF-07';
+        const notes = document.getElementById(`notes-${refundId}`)?.value || '';
+        try {
+            const res = await fetch(`${REFUND_API}/${refundId}/${action}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ staffId, notes })
+            });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            await loadPendingRefunds();
+        } catch (err) {
+            alert(`Failed to ${action} ${refundId}: ${err.message}`);
+        }
+    }
+
+    function escapeHtml(str) {
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;');
+    }
+
+    loadPendingRefunds();
+</script>
+</body>
+</html>

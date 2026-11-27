@@ -1,0 +1,107 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_DB: order_support
+      POSTGRES_USER: app_user
+      POSTGRES_PASSWORD: app_password
+    ports:
+      - "5436:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./init-schemas.sql:/docker-entrypoint-initdb.d/init-schemas.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U app_user -d order_support"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+      start_period: 10s
+
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+      start_period: 10s
+
+  knowledge-service:
+    build:
+      context: .
+      additional_contexts:
+        m2cache: C:/Users/TEG1NH3/.m2
+      args:
+        MODULE_NAME: knowledge-service
+    ports:
+      - "8081:8081"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/order_support?currentSchema=knowledge_schema,public
+      SPRING_AI_OLLAMA_BASE_URL: http://ollama:11434
+    depends_on:
+      postgres:
+        condition: service_healthy
+      ollama:
+        condition: service_healthy
+
+  order-service:
+    build:
+      context: .
+      additional_contexts:
+        m2cache: C:/Users/TEG1NH3/.m2
+      args:
+        MODULE_NAME: order-service
+    ports:
+      - "8082:8082"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/order_support?currentSchema=order_schema,public
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  refund-service:
+    build:
+      context: .
+      additional_contexts:
+        m2cache: C:/Users/TEG1NH3/.m2
+      args:
+        MODULE_NAME: refund-service
+    ports:
+      - "8083:8083"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/order_support?currentSchema=refund_schema,public
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  agent-orchestrator:
+    build:
+      context: .
+      additional_contexts:
+        m2cache: C:/Users/TEG1NH3/.m2
+      args:
+        MODULE_NAME: agent-orchestrator
+    ports:
+      - "8084:8084"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/order_support?currentSchema=orchestrator_schema,public
+      SPRING_AI_OLLAMA_BASE_URL: http://ollama:11434
+      SPRING_AI_MCP_CLIENT_STREAMABLE_HTTP_CONNECTIONS_KNOWLEDGE_URL: http://knowledge-service:8081
+      SPRING_AI_MCP_CLIENT_STREAMABLE_HTTP_CONNECTIONS_ORDERS_URL: http://order-service:8082
+      SPRING_AI_MCP_CLIENT_STREAMABLE_HTTP_CONNECTIONS_REFUNDS_URL: http://refund-service:8083
+    depends_on:
+      knowledge-service:
+        condition: service_started
+      order-service:
+        condition: service_started
+      refund-service:
+        condition: service_started
+
+volumes:
+  pgdata:
+  ollama_data:
+    external: true
